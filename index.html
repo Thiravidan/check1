@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Geo-Fencing Example</title>
+  <style>
+    body { font-family: Arial; text-align: center; padding: 40px; }
+    .status { font-size: 24px; margin-top: 20px; }
+    .inside { color: green; }
+    .outside { color: red; }
+  </style>
+</head>
+<body>
+  <h1>Geo-Fencing Check</h1>
+  <p>Click the button to check if you are within the geofence.</p>
+  <button onclick="checkGeofence()">Check Location</button>
+
+  <div class="status" id="status"></div>
+
+ <script>
+  const GEOFENCE_LAT = 9.836253; // use real classroom coordinates
+  const GEOFENCE_LNG = 78.162255;
+  const RADIUS_METERS = 20;
+
+  function getDistanceFromLatLonInMeters(lat1, lon1, lat2, lon2) {
+    const R = 6371e3;
+    const φ1 = lat1 * Math.PI / 180;
+    const φ2 = lat2 * Math.PI / 180;
+    const Δφ = (lat2 - lat1) * Math.PI / 180;
+    const Δλ = (lon2 - lon1) * Math.PI / 180;
+
+    const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+              Math.cos(φ1) * Math.cos(φ2) *
+              Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  function checkGeofence() {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(position => {
+        const userLat = position.coords.latitude;
+        const userLng = position.coords.longitude;
+        const accuracy = position.coords.accuracy;
+
+        const distance = getDistanceFromLatLonInMeters(
+          userLat, userLng, GEOFENCE_LAT, GEOFENCE_LNG
+        );
+
+        const statusDiv = document.getElementById("status");
+        statusDiv.innerHTML = `
+          📍 Your Location: ${userLat.toFixed(6)}, ${userLng.toFixed(6)}<br>
+          🎯 Geofence Center: ${GEOFENCE_LAT}, ${GEOFENCE_LNG}<br>
+          📏 Distance: ${distance.toFixed(2)} meters<br>
+          📶 Accuracy Reported: ${accuracy.toFixed(2)} meters<br>
+          ✅ Status: <b class="${distance <= RADIUS_METERS ? 'inside' : 'outside'}">
+            ${distance <= RADIUS_METERS ? "Inside" : "Outside"}
+          </b>
+        `;
+      }, error => {
+        alert("Location error: " + error.message);
+      }, {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0
+      });
+    } else {
+      alert("Geolocation not supported.");
+    }
+  }
+</script>
+
+</body>
+</html>
